@@ -9,7 +9,8 @@ import numpy as np
 import pandas as pd
 
 from . import config as C
-from .model import pmf_from_sims
+from .model import _pos_group, pmf_from_sims
+from .scouting import defense_table, player_accuracy
 
 
 def _r(x, k=2):
@@ -46,6 +47,7 @@ def write_outputs(projections: list[dict], sims: dict, logs: pd.DataFrame, targe
             "outs": sorted({f"{o['player']} ({o['team']})" for o in g["outs"]}),
         })
 
+    acc = player_accuracy()
     players = []
     for p in projections:
         if p["exp_min"] < C.MIN_SITE_MINUTES:
@@ -58,6 +60,8 @@ def write_outputs(projections: list[dict], sims: dict, logs: pd.DataFrame, targe
             "notes": p.get("notes", []),
             "min": _r(float(np.mean(s["minutes"])), 1),
             "implied_team_pts": _r(p.get("implied_team_pts"), 1),
+            "pg": _pos_group(p["pos"]),
+            "acc": acc.get(p["player_id"], {}),
             "hist": player_history(logs, p["player_id"]),
         }
         for st in C.STATS:
@@ -84,6 +88,7 @@ def write_outputs(projections: list[dict], sims: dict, logs: pd.DataFrame, targe
         "date": target.isoformat(), "run": run, "demo": demo,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="minutes"),
         "games": sorted(games, key=lambda g: g["start_utc"] or ""),
+        "defense": defense_table(logs, target),
         "players": sorted(players, key=lambda p: -p["pts"]["mean"]),
     }
     (out_dir / "slate.json").write_text(json.dumps(slate, separators=(",", ":")))
