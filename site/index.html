@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NBA Prop Model</title>
+<meta name="claude:search" content="A dashboard of NBA player points and rebounds projections. You type in a betting line to see over and under probabilities, recent hit rates and edge versus an entry's break-even, and build multi-pick entries with correlated odds. Clean light table layout with distribution charts and a calibration plot.">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface: #ffffff; --surface-2: #f0f0ee; --border: #e2e2de;
+  --text: #191919; --text-2: #666666; --text-3: #8a8a86;
+  --accent: #257de0; --accent-soft: #e6f0fc;
+  --muted-bar: #cfd3d8;
+  --good: #0a7a2a; --good-soft: #e3f4e7; --bad: #c43b3b; --bad-soft: #fbe9e9; --warn: #9a6400; --warn-soft: #fdf2dc;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --bg: #111111; --surface: #191919; --surface-2: #222222; --border: #2e2e2e;
+    --text: #efefef; --text-2: #9c9c9c; --text-3: #7a7a7a;
+    --accent: #338ced; --accent-soft: #1a2a3d;
+    --muted-bar: #444a52;
+    --good: #3cc15a; --good-soft: #15291b; --bad: #eb6263; --bad-soft: #2f1a1a; --warn: #e0a43a; --warn-soft: #2e2412;
+  }
+}
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #111111; --surface: #191919; --surface-2: #222222; --border: #2e2e2e;
+    --text: #efefef; --text-2: #9c9c9c; --text-3: #7a7a7a;
+    --accent: #338ced; --accent-soft: #1a2a3d;
+    --muted-bar: #444a52;
+    --good: #3cc15a; --good-soft: #15291b; --bad: #eb6263; --bad-soft: #2f1a1a; --warn: #e0a43a; --warn-soft: #2e2412;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; background: var(--bg); color: var(--text); }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 20px 20px 60px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 20px; margin-bottom: 16px; }
+h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 15px; margin: 0 0 10px; }
+.sub { color: var(--text-2); font-size: 13px; }
+.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); vertical-align: middle; }
+.badge.demo { background: var(--warn-soft); color: var(--warn); }
+.badge.q { background: var(--warn-soft); color: var(--warn); }
+.badge.b2b { background: var(--surface-2); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
+.games { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 16px; }
+.game { flex: 0 0 auto; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; cursor: pointer; min-width: 150px; font-size: 12.5px; }
+.game.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.game b { font-size: 13.5px; }
+.game .outs { color: var(--text-3); font-size: 11.5px; margin-top: 2px; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--surface); color: var(--text-2); padding: 6px 12px; font: inherit; cursor: pointer; }
+.seg button.on { background: var(--accent); color: #fff; }
+input, select { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; }
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+input.line { width: 70px; -moz-appearance: textfield; text-align: right; font-variant-numeric: tabular-nums; }
+input.line::-webkit-outer-spin-button, input.line::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+button.btn { font: inherit; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+button.btn:hover { border-color: var(--accent); }
+button.small { padding: 2px 7px; font-size: 12px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { text-align: right; font-weight: 600; font-size: 11.5px; color: var(--text-2); padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; cursor: pointer; user-select: none; }
+th:first-child, td:first-child { text-align: left; }
+td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+tr.row:hover td { background: var(--surface-2); }
+tr.row { cursor: pointer; }
+.pname { font-weight: 600; }
+.pmeta { color: var(--text-3); font-size: 12px; }
+.pct { font-weight: 600; }
+.edge-pos { color: var(--good); font-weight: 600; }
+.edge-neg { color: var(--text-3); }
+.pill { display: inline-block; padding: 1px 7px; border-radius: 6px; font-weight: 600; font-size: 12.5px; }
+.pill.good { background: var(--good-soft); color: var(--good); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.detail td { background: var(--surface-2); padding: 14px; white-space: normal; text-align: left; }
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 800px) { .detail-grid { grid-template-columns: 1fr; } }
+.notes { color: var(--text-2); font-size: 12.5px; margin-top: 8px; }
+.side > .card { margin-bottom: 16px; }
+.kv { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; font-variant-numeric: tabular-nums; }
+.kv span:first-child { color: var(--text-2); }
+.big { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; }
+.leg { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.leg .x { cursor: pointer; color: var(--text-3); border: 0; background: none; font-size: 16px; }
+.row-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+.row-inputs label { font-size: 12px; color: var(--text-2); display: flex; flex-direction: column; gap: 3px; }
+.row-inputs input { width: 100%; }
+.hint { color: var(--text-3); font-size: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+.tile { background: var(--surface-2); border-radius: 10px; padding: 10px; }
+.tile .v { font-size: 20px; font-weight: 650; }
+.tile .l { font-size: 11.5px; color: var(--text-2); }
+svg text { font-family: inherit; }
+#tip { position: fixed; pointer-events: none; background: var(--text); color: var(--bg); font-size: 12px; padding: 5px 8px; border-radius: 6px; opacity: 0; transition: opacity .08s; z-index: 10; white-space: nowrap; }
+.empty { color: var(--text-2); padding: 30px; text-align: center; }
+details summary { cursor: pointer; color: var(--text-2); font-size: 13px; }
+#importBox { display: none; margin-bottom: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+#importBox.on { display: block; }
+#importBox textarea { width: 100%; min-height: 140px; font: 12.5px/1.4 ui-monospace, Menlo, monospace; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px; resize: vertical; }
+#importPreview table td, #importPreview table th { padding: 4px 6px; font-size: 12.5px; }
+.ok { color: var(--good); } .miss { color: var(--text-3); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>NBA Prop Model <span id="demoBadge"></span></h1>
+    <div class="sub" id="meta">Loading…</div>
+  </header>
+
+  <div class="games" id="games"></div>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <div class="toolbar">
+          <div class="seg" id="statSeg">
+            <button data-stat="pts" class="on">Points</button>
+            <button data-stat="reb">Rebounds</button>
+          </div>
+          <input id="search" placeholder="Search player or team" style="flex:1; min-width:160px">
+          <label class="hint"><input type="checkbox" id="onlyLines"> Only players I entered lines for</label>
+          <button class="btn" id="importBtn">Import lines</button>
+          <button class="btn" id="clearLines" title="Forget every line you entered today">Clear lines</button>
+        </div>
+        <div id="importBox">
+          <div class="hint" style="margin-bottom:6px">In PickFinder, filter to NBA, the app you play (ParlayPlay or Underdog) and Points / Rebounds. Select the list (Cmd+A or drag), copy, and paste it here. A CSV export works too. Combo props (Pts+Reb etc.) are skipped.</div>
+          <textarea id="importText" placeholder="Paste PickFinder rows here"></textarea>
+          <div style="display:flex; gap:8px; margin-top:8px; align-items:center; flex-wrap:wrap">
+            <button class="btn" id="importRead">Read lines</button>
+            <button class="btn" id="importApply" disabled>Apply</button>
+            <span class="hint" id="importMsg"></span>
+          </div>
+          <div id="importPreview" style="margin-top:8px; max-height:280px; overflow:auto"></div>
+        </div>
+        <div class="hint" style="margin-bottom:8px">Type the line you see on Underdog or ParlayPlay into the <b>Line</b> box. Starts at the model's own 50/50 line. Click a row for the full distribution and recent games.</div>
+        <div style="overflow-x:auto">
+          <table id="tbl">
+            <thead><tr>
+              <th data-sort="name">Player</th>
+              <th data-sort="min" title="Projected minutes">Min</th>
+              <th data-sort="mean" title="Average of simulations">Proj</th>
+              <th data-sort="range" title="80% of simulated games land in this range">10–90%</th>
+              <th>Line</th>
+              <th data-sort="pover">Over</th>
+              <th data-sort="punder">Under</th>
+              <th data-sort="l10" title="Hit rate of the over in his last 10 games at this line">L10</th>
+              <th data-sort="szn" title="Hit rate of the over this season at this line">Season</th>
+              <th data-sort="edge" title="Best side's probability minus your break-even">Edge</th>
+              <th></th>
+            </tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <h2>Entry payout</h2>
+        <div class="row-inputs">
+          <label>App
+            <select id="app"><option>Underdog</option><option>ParlayPlay</option></select>
+          </label>
+          <label>Picks
+            <input id="picks" type="number" min="2" max="8" value="2">
+          </label>
+          <label>Pays if all hit (×)
+            <input id="payAll" type="number" step="0.05" min="1" value="3">
+          </label>
+          <label>Pays with 1 miss (×)
+            <input id="pay1" type="number" step="0.05" min="0" value="0">
+          </label>
+          <label>Pays with 2 misses (×)
+            <input id="pay2" type="number" step="0.05" min="0" value="0">
+          </label>
+        </div>
+        <div class="kv"><span>Break-even per pick</span><b id="be">–</b></div>
+        <div class="hint">Enter the payout the app shows you for this entry type (it changes by app, pick count, and sometimes by pick). Leave the miss payouts at 0 for an all-or-nothing entry; fill them in for flex entries.</div>
+      </div>
+
+      <div class="card">
+        <h2>Entry builder</h2>
+        <div id="legs"><div class="hint">Add picks with the Over / Under buttons in the table.</div></div>
+        <div id="parlayOut" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card">
+        <h2>Is the model honest?</h2>
+        <div id="calib" class="hint">No grading yet.</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="tip"></div>
+
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const pct = (x, d = 0) => x == null || isNaN(x) ? "–" : (x * 100).toFixed(d) + "%";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+let SLATE = null, CAL = null;
+const state = {
+  stat: "pts", game: null, q: "", sort: "mean", dir: -1, open: null,
+  lines: {}, legs: [], onlyLines: false,
+};
+const SIMS = {};
+
+// ---------------------------------------------------------------- probability helpers
+function pOver(pmf, line) {          // P(X > line)
+  let s = 0;
+  for (let k = 0; k < pmf.length; k++) if (k > line) s += pmf[k];
+  return Math.min(1, Math.max(0, s));
+}
+function pUnder(pmf, line) {          // P(X < line); whole-number lines can push
+  let s = 0;
+  for (let k = 0; k < pmf.length; k++) if (k < line) s += pmf[k];
+  return Math.min(1, Math.max(0, s));
+}
+function fairLine(pmf) {
+  let best = 0.5, bestD = 9;
+  for (let k = 0; k < pmf.length; k++) {
+    const d = Math.abs(pOver(pmf, k + 0.5) - 0.5);
+    if (d < bestD) { bestD = d; best = k + 0.5; }
+  }
+  return best;
+}
+function hitRate(vals, line) {
+  if (!vals.length) return null;
+  return vals.filter(v => v > line).length / vals.length;
+}
+function binom(n, k) { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; }
+
+// Payout table: misses -> multiplier
+function payouts() {
+  return [+$("#payAll").value || 0, +$("#pay1").value || 0, +$("#pay2").value || 0];
+}
+// EV per $1 if every pick hits with probability p independently
+function evAt(p, n, pay) {
+  let ev = 0;
+  for (let m = 0; m <= Math.min(2, n); m++) ev += binom(n, m) * Math.pow(p, n - m) * Math.pow(1 - p, m) * pay[m];
+  return ev - 1;
+}
+function breakEven() {
+  const n = Math.max(1, Math.round(+$("#picks").value || 2)), pay = payouts();
+  if (evAt(0.999, n, pay) <= 0) return null;
+  let lo = 0, hi = 0.999;
+  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (evAt(mid, n, pay) > 0) hi = mid; else lo = mid; }
+  return hi;
+}
+
+// ---------------------------------------------------------------- data
+async function load() {
+  try {
+    const r = await fetch("data/slate.json", { cache: "no-store" });
+    SLATE = await r.json();
+  } catch (e) {
+    $("#meta").textContent = "Couldn't load data/slate.json. The first scheduled run may not have happened yet.";
+    return;
+  }
+  try { CAL = await (await fetch("data/calibration.json", { cache: "no-store" })).json(); } catch (e) { CAL = null; }
+
+  const key = "lines:" + SLATE.date;
+  state.lines = store.get(key, {});
+  state.legs = store.get("legs:" + SLATE.date, []);
+  ["app", "picks", "payAll", "pay1", "pay2"].forEach(id => {
+    const v = store.get("set:" + id, null);
+    if (v != null) $("#" + id).value = v;
+    $("#" + id).addEventListener("input", () => { store.set("set:" + id, $("#" + id).value); renderAll(); });
+  });
+
+  const when = new Date(SLATE.generated_at);
+  const runName = SLATE.run === "evening" ? "6 PM update (injuries + lines)" : "3 AM update (last night's stats)";
+  $("#meta").innerHTML = `Games on <b>${esc(SLATE.date)}</b> · ${runName} · updated ${when.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`;
+  if (SLATE.demo) $("#demoBadge").innerHTML = `<span class="badge demo">DEMO — fake players and games</span>`;
+  renderGames();
+  renderAll();
+  renderCalib();
+}
+
+function playersById() { const m = {}; SLATE.players.forEach(p => m[p.id] = p); return m; }
+
+// ---------------------------------------------------------------- games strip
+function renderGames() {
+  const el = $("#games");
+  if (!SLATE.games.length) { el.innerHTML = `<div class="hint">${esc(SLATE.message || "No games.")}</div>`; return; }
+  el.innerHTML = SLATE.games.map(g => {
+    const t = g.start_utc ? new Date(g.start_utc).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+    let spread = "";
+    if (g.spread_home != null) spread = g.spread_home === 0 ? "PK" : (g.spread_home > 0 ? `${g.home} −${g.spread_home}` : `${g.away} −${-g.spread_home}`);
+    const outs = g.outs.length ? "Out: " + g.outs.join(", ") : "No one ruled out";
+    return `<div class="game ${state.game === g.game_id ? "on" : ""}" data-g="${g.game_id}" title="${esc(outs)}">
+      <b>${g.away} @ ${g.home}</b> <span class="hint">${t}</span><br>
+      <span class="hint">${spread}${g.total != null ? " · O/U " + g.total : ""}</span>
+      <div class="outs">${esc(outs)}</div></div>`;
+  }).join("");
+  $$(".game", el).forEach(d => d.onclick = () => {
+    state.game = state.game === d.dataset.g ? null : d.dataset.g; renderGames(); renderTable();
+  });
+}
+
+// ---------------------------------------------------------------- table
+function lineFor(p, stat) {
+  const k = p.id + ":" + stat;
+  return state.lines[k] != null ? state.lines[k] : fairLine(p[stat].pmf);
+}
+function rowData(p) {
+  const st = state.stat, d = p[st], line = lineFor(p, st);
+  const po = pOver(d.pmf, line), pu = pUnder(d.pmf, line);
+  const vals = p.hist[st];
+  const be = breakEven();
+  const best = Math.max(po, pu);
+  return {
+    p, line, po, pu, mean: d.mean, min: p.min, range: d.p90 - d.p10,
+    l10: hitRate(vals.slice(-10), line), szn: hitRate(vals, line),
+    edge: be == null ? null : best - be, side: po >= pu ? "over" : "under",
+    entered: state.lines[p.id + ":" + st] != null,
+  };
+}
+function renderTable() {
+  if (!SLATE) return;
+  const q = state.q.toLowerCase();
+  let rows = SLATE.players
+    .filter(p => !state.game || p.game_id === state.game)
+    .filter(p => !q || p.name.toLowerCase().includes(q) || p.team.toLowerCase() === q || p.opp.toLowerCase() === q)
+    .map(rowData)
+    .filter(r => !state.onlyLines || r.entered);
+  const key = state.sort;
+  rows.sort((a, b) => {
+    const va = key === "name" ? a.p.name : key === "pover" ? a.po : key === "punder" ? a.pu : a[key];
+    const vb = key === "name" ? b.p.name : key === "pover" ? b.po : key === "punder" ? b.pu : b[key];
+    if (va == null) return 1; if (vb == null) return -1;
+    return (va > vb ? 1 : va < vb ? -1 : 0) * state.dir;
+  });
+  const tb = $("#tbody");
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="11" class="empty">No players match.</td></tr>`; return; }
+  tb.innerHTML = rows.map(r => {
+    const p = r.p, st = state.stat;
+    const status = p.status ? `<span class="badge q">${esc(p.status)}</span>` : "";
+    const b2b = p.b2b ? `<span class="badge b2b" title="Played yesterday">B2B</span>` : "";
+    const edge = r.edge == null ? "–" : r.edge > 0
+      ? `<span class="pill good">${r.side === "over" ? "O" : "U"} +${(r.edge * 100).toFixed(1)}</span>`
+      : `<span class="edge-neg">${(r.edge * 100).toFixed(1)}</span>`;
+    const inLeg = state.legs.some(l => l.id === p.id && l.stat === st);
+    return `<tr class="row" data-id="${p.id}">
+      <td><span class="pname">${esc(p.name)}</span> ${status} ${b2b}<br><span class="pmeta">${p.team} ${p.home ? "vs" : "@"} ${p.opp} · ${esc(p.pos)}</span></td>
+      <td>${p.min.toFixed(1)}</td>
+      <td><b>${r.mean.toFixed(1)}</b></td>
+      <td class="hint">${p[st].p10}–${p[st].p90}</td>
+      <td><input class="line" type="number" step="0.5" min="0" value="${r.line}" data-id="${p.id}" style="${r.entered ? "border-color:var(--accent)" : ""}"></td>
+      <td class="pct">${pct(r.po)}</td>
+      <td class="pct">${pct(r.pu)}</td>
+      <td>${pct(r.l10)}</td>
+      <td>${pct(r.szn)}</td>
+      <td>${edge}</td>
+      <td>${inLeg ? `<span class="hint">added</span>` : `<button class="btn small" data-add="over" data-id="${p.id}">+O</button> <button class="btn small" data-add="under" data-id="${p.id}">+U</button>`}</td>
+    </tr>${state.open === p.id ? `<tr class="detail"><td colspan="11">${detailHTML(p, r)}</td></tr>` : ""}`;
+  }).join("");
+
+  $$("input.line", tb).forEach(inp => {
+    inp.onclick = e => e.stopPropagation();
+    inp.onchange = () => {
+      const v = parseFloat(inp.value);
+      const k = inp.dataset.id + ":" + state.stat;
+      if (isNaN(v)) delete state.lines[k]; else state.lines[k] = v;
+      store.set("lines:" + SLATE.date, state.lines);
+      state.legs.forEach(l => { if (l.id === inp.dataset.id && l.stat === state.stat && !isNaN(v)) l.line = v; });
+      saveLegs(); renderAll();
+    };
+  });
+  $$("button[data-add]", tb).forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    const p = playersById()[b.dataset.id];
+    state.legs.push({ id: p.id, stat: state.stat, side: b.dataset.add, line: lineFor(p, state.stat) });
+    saveLegs(); renderAll();
+  });
+  $$("tr.row", tb).forEach(tr => tr.onclick = () => { state.open = state.open === tr.dataset.id ? null : tr.dataset.id; renderTable(); });
+  bindTips(tb);
+}
+
+// ---------------------------------------------------------------- detail charts
+function detailHTML(p, r) {
+  const st = state.stat, label = st === "pts" ? "points" : "rebounds";
+  const notes = [];
+  if (p.implied_team_pts) notes.push(`Vegas has ${p.team} scoring about ${p.implied_team_pts}.`);
+  if (p.b2b) notes.push("Second night of a back-to-back (minutes trimmed slightly).");
+  p.notes.filter(n => n.includes(st + " rate")).forEach(n => notes.push(esc(n) + "."));
+  return `<div class="detail-grid">
+    <div><h2 style="font-size:13px">Simulated ${label} — ${pct(r.po)} over ${r.line}</h2>${distSVG(p[st].pmf, r.line)}</div>
+    <div><h2 style="font-size:13px">Last ${Math.min(15, p.hist[st].length)} games vs ${r.line}</h2>${histSVG(p, st, r.line)}</div>
+  </div>
+  <div class="notes">${notes.length ? notes.join(" ") : "No special adjustments tonight."}
+  Median ${p[st].median}, SD ${p[st].sd}.</div>`;
+}
+function distSVG(pmf, line) {
+  const W = 420, H = 150, L = 30, B = 22, T = 8;
+  let maxK = pmf.length - 1;
+  while (maxK > 0 && pmf.slice(maxK).reduce((a, b) => a + b, 0) < 0.003) maxK--;
+  const n = maxK + 1, bw = (W - L) / n, maxP = Math.max(...pmf.slice(0, n));
+  const y = v => T + (H - T - B) * (1 - v / maxP);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Distribution">`;
+  for (let k = 0; k < n; k++) {
+    const x = L + k * bw, h = H - B - y(pmf[k]);
+    const col = k > line ? "var(--accent)" : "var(--muted-bar)";
+    s += `<rect x="${x + 1}" y="${y(pmf[k])}" width="${Math.max(bw - 2, 1)}" height="${Math.max(h, 0)}" rx="2" fill="${col}"/>`;
+    s += `<rect x="${x}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent" data-tip="${k}: ${(pmf[k] * 100).toFixed(1)}%"/>`;
+    if (n <= 25 || k % 5 === 0) s += `<text x="${x + bw / 2}" y="${H - 6}" font-size="10" text-anchor="middle" fill="var(--text-3)">${k}</text>`;
+  }
+  const lx = L + (line + 0.5) * bw;
+  s += `<line x1="${lx}" x2="${lx}" y1="${T}" y2="${H - B}" stroke="var(--text)" stroke-dasharray="3 3" stroke-width="1.5"/>`;
+  s += `<line x1="${L}" x2="${W}" y1="${H - B}" y2="${H - B}" stroke="var(--border)"/>`;
+  return s + `</svg>`;
+}
+function histSVG(p, st, line) {
+  const vals = p.hist[st].slice(-15), dates = p.hist.date.slice(-15), opps = p.hist.opp.slice(-15), mins = p.hist.min.slice(-15);
+  if (!vals.length) return `<div class="hint">No games this season.</div>`;
+  const W = 420, H = 150, L = 26, B = 22, T = 8, n = vals.length, bw = (W - L) / n;
+  const maxV = Math.max(line * 1.25, ...vals, 1);
+  const y = v => T + (H - T - B) * (1 - v / maxV);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Recent games">`;
+  [0, Math.round(maxV / 2), Math.round(maxV)].forEach(g => {
+    s += `<line x1="${L}" x2="${W}" y1="${y(g)}" y2="${y(g)}" stroke="var(--border)" stroke-width="1"/>`;
+    s += `<text x="${L - 4}" y="${y(g) + 3}" font-size="10" text-anchor="end" fill="var(--text-3)">${g}</text>`;
+  });
+  vals.forEach((v, i) => {
+    const x = L + i * bw, hit = v > line;
+    s += `<rect x="${x + 3}" y="${y(v)}" width="${bw - 6}" height="${H - B - y(v)}" rx="3" fill="${hit ? "var(--accent)" : "var(--muted-bar)"}"/>`;
+    s += `<rect x="${x}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent" data-tip="${dates[i]} vs ${opps[i]}: ${v} (${mins[i]} min)"/>`;
+    s += `<text x="${x + bw / 2}" y="${H - 6}" font-size="9.5" text-anchor="middle" fill="var(--text-3)">${opps[i]}</text>`;
+  });
+  s += `<line x1="${L}" x2="${W}" y1="${y(line)}" y2="${y(line)}" stroke="var(--text)" stroke-dasharray="3 3" stroke-width="1.5"/>`;
+  return s + `</svg>`;
+}
+
+// ---------------------------------------------------------------- entry builder
+function saveLegs() { store.set("legs:" + SLATE.date, state.legs); }
+async function getSims(gid) {
+  if (SIMS[gid]) return SIMS[gid];
+  const r = await fetch(`data/sims/${gid}.json`, { cache: "no-store" });
+  SIMS[gid] = await r.json();
+  return SIMS[gid];
+}
+let parlayToken = 0;
+async function renderLegs() {
+  const box = $("#legs"), out = $("#parlayOut");
+  const byId = playersById();
+  state.legs = state.legs.filter(l => byId[l.id]);
+  if (!state.legs.length) { box.innerHTML = `<div class="hint">Add picks with the +O / +U buttons in the table.</div>`; out.innerHTML = ""; return; }
+  box.innerHTML = state.legs.map((l, i) => {
+    const p = byId[l.id], pr = l.side === "over" ? pOver(p[l.stat].pmf, l.line) : pUnder(p[l.stat].pmf, l.line);
+    return `<div class="leg"><div><b>${esc(p.name)}</b> <span class="hint">${p.team}</span><br>
+      ${l.side === "over" ? "Over" : "Under"} ${l.line} ${l.stat === "pts" ? "pts" : "reb"}</div>
+      <span class="pct">${pct(pr)}</span><button class="x" data-i="${i}" title="Remove">×</button></div>`;
+  }).join("");
+  $$(".x", box).forEach(b => b.onclick = () => { state.legs.splice(+b.dataset.i, 1); saveLegs(); renderAll(); });
+
+  const token = ++parlayToken;
+  out.innerHTML = `<div class="hint">Simulating…</div>`;
+  const gids = [...new Set(state.legs.map(l => byId[l.id].game_id))];
+  let sims;
+  try { sims = await Promise.all(gids.map(getSims)); } catch (e) { out.innerHTML = `<div class="hint">Couldn't load simulations.</div>`; return; }
+  if (token !== parlayToken) return;
+  const simBy = {}; gids.forEach((g, i) => simBy[g] = sims[i]);
+  const N = Math.min(...sims.map(s => s.n));
+  // Count misses per simulated night. Same-game picks share a simulated game, so
+  // their correlation (blowouts, pace, minutes) is built in. Different games are independent.
+  const missDist = [0, 0, 0, 0];
+  let naive = 1;
+  const arrs = state.legs.map(l => {
+    const p = byId[l.id];
+    naive *= l.side === "over" ? pOver(p[l.stat].pmf, l.line) : pUnder(p[l.stat].pmf, l.line);
+    return { a: simBy[p.game_id].players[l.id][l.stat], l };
+  });
+  for (let i = 0; i < N; i++) {
+    let m = 0;
+    for (const { a, l } of arrs) {
+      const v = a[i];
+      const hit = l.side === "over" ? v > l.line : v < l.line;
+      if (!hit) m++;
+    }
+    missDist[Math.min(m, 3)]++;
+  }
+  const pm = missDist.map(c => c / N);
+  const pay = payouts(), n = state.legs.length, picks = Math.round(+$("#picks").value || 2);
+  const ev = pm[0] * pay[0] + pm[1] * pay[1] + pm[2] * pay[2] - 1;
+  const sameGame = gids.length < state.legs.length;
+  const evClass = ev > 0 ? "good" : "bad";
+  out.innerHTML = `
+    <div class="kv"><span>All ${n} hit (model, with correlation)</span><b>${pct(pm[0], 1)}</b></div>
+    <div class="kv"><span>All hit if picks were independent</span><span>${pct(naive, 1)}</span></div>
+    ${pay[1] ? `<div class="kv"><span>Exactly 1 miss</span><span>${pct(pm[1], 1)}</span></div>` : ""}
+    ${pay[2] ? `<div class="kv"><span>Exactly 2 misses</span><span>${pct(pm[2], 1)}</span></div>` : ""}
+    <div class="kv" style="margin-top:6px"><span>Expected return per $1</span><span class="pill ${evClass}">${ev >= 0 ? "+" : "−"}$${Math.abs(ev).toFixed(2)}</span></div>
+    ${n !== picks ? `<div class="hint" style="margin-top:6px">You have ${n} picks but the payout is set for ${picks}. Update the payout box to match.</div>` : ""}
+    ${sameGame ? `<div class="hint" style="margin-top:6px">Some picks share a game, so the correlated number is the one to trust.</div>` : ""}
+    <div class="hint" style="margin-top:6px">${N.toLocaleString()} simulated nights.</div>`;
+}
+
+// ---------------------------------------------------------------- calibration
+function renderCalib() {
+  const el = $("#calib");
+  if (!CAL) return;
+  const live = CAL.live && CAL.live.n ? CAL.live : null, bt = CAL.backtest && CAL.backtest.n ? CAL.backtest : null;
+  const main = live && live.n >= 300 ? live : (bt || live);
+  if (!main) { el.innerHTML = "Nothing graded yet. The morning run grades the previous night, and the backtest gives a read on past games."; return; }
+  const which = main === live ? "live picks" : "backtest";
+  const st = main.strong;
+  el.innerHTML = `
+    <div class="tiles">
+      <div class="tile"><div class="v">${main.n.toLocaleString()}</div><div class="l">lines graded (${which})</div></div>
+      <div class="tile"><div class="v">${st ? pct(st.actual) : "–"}</div><div class="l">hit rate of 60%+ calls (model said ${st ? pct(st.pred) : "–"})</div></div>
+      <div class="tile"><div class="v">${(100 * (1 - main.brier / main.brier_baseline)).toFixed(0)}%</div><div class="l">better than guessing the average</div></div>
+    </div>
+    ${calSVG(live, bt)}
+    <div class="hint" style="margin-top:6px">Dots on the dashed line mean "when the model says 70%, it hits about 70%." ${bt ? `Backtest: ${bt.dates} dates (${bt.first} to ${bt.last}).` : ""} ${live ? `Live: ${live.dates} nights.` : "Live grading starts after the first night."}</div>`;
+  bindTips(el);
+}
+function calSVG(live, bt) {
+  const W = 300, H = 230, L = 44, B = 28, T = 26, R = 10;
+  const x = v => L + (W - L - R) * v, y = v => T + (H - T - B) * (1 - v);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Calibration">`;
+  [0, 0.25, 0.5, 0.75, 1].forEach(g => {
+    s += `<line x1="${x(0)}" x2="${x(1)}" y1="${y(g)}" y2="${y(g)}" stroke="var(--border)"/>`;
+    s += `<text x="${L - 5}" y="${y(g) + 3}" font-size="10" text-anchor="end" fill="var(--text-3)">${g * 100}%</text>`;
+    s += `<text x="${x(g)}" y="${H - 12}" font-size="10" text-anchor="middle" fill="var(--text-3)">${g * 100}%</text>`;
+  });
+  s += `<text x="${(L + W) / 2}" y="${H - 1}" font-size="10" text-anchor="middle" fill="var(--text-2)">model said</text>`;
+  s += `<text x="9" y="${(T + H - B) / 2}" font-size="10" text-anchor="middle" fill="var(--text-2)" transform="rotate(-90 9 ${(T + H - B) / 2})">actually hit</text>`;
+  s += `<line x1="${x(0)}" y1="${y(0)}" x2="${x(1)}" y2="${y(1)}" stroke="var(--text-3)" stroke-dasharray="4 4"/>`;
+  const series = [];
+  if (bt) series.push({ d: bt, col: "var(--muted-bar)", ring: "var(--text-2)", name: "Backtest" });
+  if (live) series.push({ d: live, col: "var(--accent)", ring: "var(--surface)", name: "Live" });
+  series.forEach(se => se.d.buckets.forEach(b => {
+    const r = Math.max(4, Math.min(9, Math.sqrt(b.n) / 6));
+    s += `<circle cx="${x(b.pred)}" cy="${y(b.actual)}" r="${r}" fill="${se.col}" stroke="${se.ring}" stroke-width="1.5"
+      data-tip="${se.name}: said ${pct(b.pred)}, hit ${pct(b.actual)} (${b.n.toLocaleString()} lines)"/>`;
+  }));
+  // legend
+  let lx = L + 6;
+  series.forEach(se => {
+    s += `<circle cx="${lx}" cy="8" r="4" fill="${se.col}" stroke="${se.ring}"/><text x="${lx + 8}" y="11.5" font-size="10.5" fill="var(--text-2)">${se.name}</text>`;
+    lx += 70;
+  });
+  return s + `</svg>`;
+}
+
+// ---------------------------------------------------------------- tooltips + wiring
+const tip = $("#tip");
+function bindTips(root) {
+  $$("[data-tip]", root).forEach(el => {
+    el.addEventListener("mousemove", e => { tip.textContent = el.dataset.tip; tip.style.opacity = 1; tip.style.left = (e.clientX + 12) + "px"; tip.style.top = (e.clientY - 28) + "px"; });
+    el.addEventListener("mouseleave", () => tip.style.opacity = 0);
+  });
+}
+function renderAll() {
+  const be = breakEven();
+  $("#be").textContent = be == null ? "never profitable" : pct(be, 1);
+  renderTable(); renderLegs();
+}
+$$("#statSeg button").forEach(b => b.onclick = () => {
+  $$("#statSeg button").forEach(x => x.classList.toggle("on", x === b));
+  state.stat = b.dataset.stat; state.open = null; renderTable();
+});
+$("#search").oninput = e => { state.q = e.target.value.trim(); renderTable(); };
+$("#onlyLines").onchange = e => { state.onlyLines = e.target.checked; renderTable(); };
+$$("th[data-sort]").forEach(th => th.onclick = () => {
+  const k = th.dataset.sort;
+  if (state.sort === k) state.dir *= -1; else { state.sort = k; state.dir = k === "name" ? 1 : -1; }
+  renderTable();
+});
+// ---------------------------------------------------------------- import lines from pasted text (PickFinder etc.)
+function norm(t) {
+  return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/\b(jr|sr|ii|iii|iv)\b\.?/g, "").replace(/[^a-z0-9.+%\/\-\s]/g, " ").replace(/[^\S\n]+/g, " ").replace(/ *\n[\s]*/g, "\n").trim();
+}
+function nameKeys(full) {
+  const n = norm(full).replace(/\./g, "").split(" ").filter(Boolean);
+  const keys = [n.join(" ")];
+  if (n.length >= 2) keys.push(n[0][0] + " " + n.slice(1).join(" "));   // "l james"
+  return keys;
+}
+const STAT_RE = /\b(points|pts|point|rebounds|rebs|reb|rebound)\b/g;
+const COMBO_RE = /(\+|\bpra\b|\bpr\b|\bpa\b|\bra\b|fantasy|1st|first|quarter|half|q1|1h)/;
+function parsePaste(text) {
+  const byKey = {};
+  SLATE.players.forEach(p => nameKeys(p.name).forEach(k => (byKey[k] = byKey[k] || []).push(p)));
+  const keys = Object.keys(byKey).sort((a, b) => b.length - a.length);
+  const flat = " " + norm(text).replace(/\./g, (m, i, s) => /\d/.test(s[i - 1] || "") && /\d/.test(s[i + 1] || "") ? "." : " ") + " ";
+  // Find every player mention.
+  const hits = [];
+  keys.forEach(k => {
+    const re = new RegExp("(^|\\s)" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?=\\s)", "g");
+    let m; while ((m = re.exec(flat))) hits.push({ i: m.index + m[1].length, end: m.index + m[0].length, k });
+  });
+  hits.sort((a, b) => a.i - b.i || b.end - a.end);
+  const mentions = [];
+  hits.forEach(h => { if (!mentions.length || h.i >= mentions[mentions.length - 1].end) mentions.push(h); });
+  const found = [], seen = new Set();
+  mentions.forEach((m, j) => {
+    const seg = flat.slice(m.end, j + 1 < mentions.length ? mentions[j + 1].i : flat.length);
+    const cands = byKey[m.k];
+    const p = cands.length === 1 ? cands[0] : (cands.find(c => seg.includes(" " + c.team.toLowerCase() + " ")) || cands[0]);
+    // One prop per player mention: the first stat word after the name, within 6 lines.
+    let sm; STAT_RE.lastIndex = 0;
+    while ((sm = STAT_RE.exec(seg))) {
+      if (seg.slice(0, sm.index).split("\n").length > 7) break;
+      const around = seg.slice(Math.max(0, sm.index - 6), sm.index + sm[0].length + 6);
+      if (COMBO_RE.test(around)) break;
+      const stat = sm[0].startsWith("p") ? "pts" : "reb";
+      const after = seg.slice(sm.index + sm[0].length).split("\n").slice(0, 3).join(" ").slice(0, 40);
+      const before = seg.slice(Math.max(0, sm.index - 14), sm.index).split("\n").pop();
+      const NUM = /(?<![\d.\-+\/])(\d{1,2}(?:\.\d)?)(?![\d%\/])(?!\s*%)(?!\s*x\b)/g;
+      const num = s => { const r = [...s.matchAll(NUM)]; return r.length ? parseFloat(r[0][1]) : null; };
+      let line = num(after);
+      if (line == null) { const all = [...before.matchAll(NUM)]; if (all.length) line = parseFloat(all[all.length - 1][1]); }
+      const key = p.id + ":" + stat;
+      if (line != null && line > 0 && line <= 70 && !seen.has(key)) { seen.add(key); found.push({ p, stat, line }); }
+      break;
+    }
+  });
+  return found;
+}
+let pendingImport = [];
+$("#importBtn").onclick = () => { $("#importBox").classList.toggle("on"); if ($("#importBox").classList.contains("on")) $("#importText").focus(); };
+$("#importRead").onclick = () => {
+  if (!SLATE) return;
+  pendingImport = parsePaste($("#importText").value);
+  const box = $("#importPreview");
+  if (!pendingImport.length) {
+    box.innerHTML = `<div class="hint">Couldn't find any tonight's-slate players with a points or rebounds line in that text. Try copying a bit more of the page (the rows should include the player name, the stat and the line).</div>`;
+    $("#importApply").disabled = true; $("#importMsg").textContent = ""; return;
+  }
+  box.innerHTML = `<table><thead><tr><th>Player</th><th>Stat</th><th>Line</th><th>Model over</th></tr></thead><tbody>${
+    pendingImport.map(f => `<tr><td>${esc(f.p.name)} <span class="hint">${f.p.team}</span></td><td>${f.stat === "pts" ? "Points" : "Rebounds"}</td><td>${f.line}</td><td>${pct(pOver(f.p[f.stat].pmf, f.line))}</td></tr>`).join("")
+  }</tbody></table>`;
+  $("#importApply").disabled = false;
+  $("#importMsg").textContent = `${pendingImport.length} lines found. Check a few against PickFinder, then Apply.`;
+};
+$("#importApply").onclick = () => {
+  pendingImport.forEach(f => { state.lines[f.p.id + ":" + f.stat] = f.line; });
+  store.set("lines:" + SLATE.date, state.lines);
+  const nP = pendingImport.filter(f => f.stat === "pts").length, nR = pendingImport.length - nP;
+  $("#importMsg").textContent = `Applied ${nP} points and ${nR} rebounds lines. Use the Points / Rebounds switch to see each.`;
+  pendingImport = []; $("#importApply").disabled = true;
+  state.onlyLines = true; $("#onlyLines").checked = true;
+  state.sort = "edge"; state.dir = -1;
+  renderAll();
+};
+$("#clearLines").onclick = () => {
+  state.lines = {}; store.set("lines:" + SLATE.date, {});
+  state.onlyLines = false; $("#onlyLines").checked = false; renderAll();
+};
+load();
+</script>
+</body>
+</html>
