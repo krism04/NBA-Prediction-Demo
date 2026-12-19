@@ -34,7 +34,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; background: var(--bg); color: var(--text); }
-.wrap { max-width: 1280px; margin: 0 auto; padding: 20px 20px 60px; }
+.wrap { max-width: 1600px; margin: 0 auto; padding: 20px 20px 60px; }
 header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 20px; margin-bottom: 16px; }
 h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
 h2 { font-size: 15px; margin: 0 0 10px; }
@@ -44,8 +44,12 @@ h2 { font-size: 15px; margin: 0 0 10px; }
 .badge.q { background: var(--warn-soft); color: var(--warn); }
 .badge.b2b { background: var(--surface-2); }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-.grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
-@media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+@media (max-width: 1520px) {
+  .grid { grid-template-columns: 1fr; }
+  .side { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+  .side > .card { margin-bottom: 0; }
+}
 .games { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 16px; }
 .game { flex: 0 0 auto; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; cursor: pointer; min-width: 150px; font-size: 12.5px; }
 .game.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
@@ -97,6 +101,13 @@ tr.row { cursor: pointer; }
 svg text { font-family: inherit; }
 #tip { position: fixed; pointer-events: none; background: var(--text); color: var(--bg); font-size: 12px; padding: 5px 8px; border-radius: 6px; opacity: 0; transition: opacity .08s; z-index: 10; white-space: nowrap; }
 .empty { color: var(--text-2); padding: 30px; text-align: center; }
+.sub2 { display: block; font-size: 11px; color: var(--text-3); font-weight: 400; }
+.grade { display: inline-block; min-width: 22px; text-align: center; padding: 1px 6px; border-radius: 6px; font-weight: 650; font-size: 12.5px; background: var(--surface-2); color: var(--text-2); }
+.grade.fav { background: var(--good-soft); color: var(--good); }
+.grade.unf { background: var(--bad-soft); color: var(--bad); }
+.pick { font-weight: 650; }
+.pick .side { font-size: 11px; font-weight: 600; color: var(--text-2); margin-right: 3px; }
+#defTbl td, #defTbl th { padding: 6px 8px; }
 details summary { cursor: pointer; color: var(--text-2); font-size: 13px; }
 #importBox { display: none; margin-bottom: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
 #importBox.on { display: block; }
@@ -123,6 +134,9 @@ details summary { cursor: pointer; color: var(--text-2); font-size: 13px; }
             <button data-stat="reb">Rebounds</button>
           </div>
           <input id="search" placeholder="Search player or team" style="flex:1; min-width:160px">
+          <select id="minFilter" title="Hide players projected for few minutes">
+            <option value="0">All players</option><option value="15" selected>15+ min</option><option value="20">20+ min</option><option value="25">25+ min</option>
+          </select>
           <label class="hint"><input type="checkbox" id="onlyLines"> Only players I entered lines for</label>
           <button class="btn" id="importBtn">Import lines</button>
           <button class="btn" id="clearLines" title="Forget every line you entered today">Clear lines</button>
@@ -137,25 +151,36 @@ details summary { cursor: pointer; color: var(--text-2); font-size: 13px; }
           </div>
           <div id="importPreview" style="margin-top:8px; max-height:280px; overflow:auto"></div>
         </div>
-        <div class="hint" style="margin-bottom:8px">Type the line you see on Underdog or ParlayPlay into the <b>Line</b> box. Starts at the model's own 50/50 line. Click a row for the full distribution and recent games.</div>
+        <div class="hint" style="margin-bottom:8px">Sorted with the picks most likely to hit at the top (players whose line you entered or imported come first). Type the line you see on Underdog or ParlayPlay into the <b>Line</b> box; it starts at the model's own 50/50 line. Hover Matchup or Model acc. for details; click a row for charts.</div>
         <div style="overflow-x:auto">
           <table id="tbl">
             <thead><tr>
               <th data-sort="name">Player</th>
               <th data-sort="min" title="Projected minutes">Min</th>
-              <th data-sort="mean" title="Average of simulations">Proj</th>
-              <th data-sort="range" title="80% of simulated games land in this range">10–90%</th>
+              <th data-sort="mean" title="Model projection (average of simulated games)">Proj</th>
+              <th data-sort="avg" title="Season average">Avg</th>
               <th>Line</th>
-              <th data-sort="pover">Over</th>
-              <th data-sort="punder">Under</th>
-              <th data-sort="l10" title="Hit rate of the over in his last 10 games at this line">L10</th>
-              <th data-sort="szn" title="Hit rate of the over this season at this line">Season</th>
-              <th data-sort="edge" title="Best side's probability minus your break-even">Edge</th>
+              <th data-sort="pick" title="The more likely side at this line and the model's chance it hits">Pick</th>
+              <th data-sort="l5" title="Times he went over this line in his last 5 games, and his average">L5</th>
+              <th data-sort="l20" title="Times he went over this line in his last 20 games, and his average">L20</th>
+              <th data-sort="szn" title="Share of games this season over this line">Season</th>
+              <th data-sort="matchup" title="Opponent's defense vs his position for this stat. A = gives up the most (good for overs), F = gives up the least (good for unders). Green = helps tonight's pick.">Matchup</th>
+              <th data-sort="acc" title="How accurate the model's projection has been for this player, compared with other players">Model acc.</th>
+              <th data-sort="edge" title="Pick probability minus your break-even">Edge</th>
               <th></th>
             </tr></thead>
             <tbody id="tbody"></tbody>
           </table>
         </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="toolbar" style="justify-content:space-between">
+          <h2 style="margin:0" id="defTitle">Defense vs position</h2>
+          <label class="hint"><input type="checkbox" id="defTonight" checked> Only tonight's teams</label>
+        </div>
+        <div class="hint" style="margin-bottom:8px">What each defense has given up over its last 20 games, per game. Grades compare them with the league (A = gives up the most, so easier for overs; F = gives up the least). Position grades adjust for minutes played. Switches with the Points / Rebounds toggle.</div>
+        <div style="overflow-x:auto"><table id="defTbl"></table></div>
       </div>
     </div>
 
@@ -211,7 +236,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 
 let SLATE = null, CAL = null;
 const state = {
-  stat: "pts", game: null, q: "", sort: "mean", dir: -1, open: null,
+  stat: "pts", game: null, q: "", sort: "pick", dir: -1, minMin: 15, open: null,
   lines: {}, legs: [], onlyLines: false,
 };
 const SIMS = {};
@@ -262,13 +287,13 @@ function breakEven() {
 // ---------------------------------------------------------------- data
 async function load() {
   try {
-    const r = await fetch("data/slate.json", { cache: "no-store" });
-    SLATE = await r.json();
+    if (window.EMBEDDED) SLATE = window.EMBEDDED.slate;
+    else SLATE = await (await fetch("data/slate.json", { cache: "no-store" })).json();
   } catch (e) {
     $("#meta").textContent = "Couldn't load data/slate.json. The first scheduled run may not have happened yet.";
     return;
   }
-  try { CAL = await (await fetch("data/calibration.json", { cache: "no-store" })).json(); } catch (e) { CAL = null; }
+  try { CAL = window.EMBEDDED ? window.EMBEDDED.calibration : await (await fetch("data/calibration.json", { cache: "no-store" })).json(); } catch (e) { CAL = null; }
 
   const key = "lines:" + SLATE.date;
   state.lines = store.get(key, {});
@@ -314,57 +339,101 @@ function lineFor(p, stat) {
   const k = p.id + ":" + stat;
   return state.lines[k] != null ? state.lines[k] : fairLine(p[stat].pmf);
 }
+const GRADE_N = { A: 1, B: 2, C: 3, D: 4, F: 5 };
+const POS_NAME = { G: "guards", F: "forwards", C: "centers" };
+function matchupFor(p, st) {
+  const d = SLATE.defense && SLATE.defense[p.opp];
+  if (!d || !d[st]) return null;
+  const pos = d[st][p.pg];
+  return { team: d[st], pos: pos, grade: pos ? pos.grade : d[st].grade, rank: pos ? pos.rank : d[st].rank };
+}
+function avg(a) { return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; }
 function rowData(p) {
   const st = state.stat, d = p[st], line = lineFor(p, st);
   const po = pOver(d.pmf, line), pu = pUnder(d.pmf, line);
-  const vals = p.hist[st];
+  const vals = p.hist[st], l5 = vals.slice(-5), l20 = vals.slice(-20);
   const be = breakEven();
-  const best = Math.max(po, pu);
+  const side = po >= pu ? "over" : "under", best = Math.max(po, pu);
+  const m = matchupFor(p, st);
+  const acc = p.acc && p.acc[st];
   return {
-    p, line, po, pu, mean: d.mean, min: p.min, range: d.p90 - d.p10,
-    l10: hitRate(vals.slice(-10), line), szn: hitRate(vals, line),
-    edge: be == null ? null : best - be, side: po >= pu ? "over" : "under",
+    p, line, po, pu, mean: d.mean, min: p.min, pick: best, side,
+    avg: avg(vals), l5v: l5, l20v: l20,
+    l5: hitRate(l5, line), l20: hitRate(l20, line), szn: hitRate(vals, line),
+    matchup: m ? m.rank : null, m,
+    acc: acc && acc.grade ? GRADE_N[acc.grade] : null, accObj: acc,
+    edge: be == null ? null : best - be,
     entered: state.lines[p.id + ":" + st] != null,
   };
+}
+function gradeClass(letter, side) {
+  if (!letter) return "";
+  const good = letter === "A" || letter === "B", bad = letter === "D" || letter === "F";
+  if (side === "over") return good ? "fav" : bad ? "unf" : "";
+  return bad ? "fav" : good ? "unf" : "";
+}
+function ord(n) { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+function matchupTip(p, r) {
+  const st = state.stat, w = st === "pts" ? "pts" : "reb", m = r.m;
+  if (!m) return "No defense data for this opponent yet.";
+  let t = p.opp + " gives up " + m.team.per_game + " " + w + "/game (" + ord(m.team.rank) + " most of 30).";
+  if (m.pos) t += " To " + POS_NAME[p.pg] + ": " + m.pos.per_game + "/game, " + (m.pos.vs_league >= 0 ? "+" : "") + (m.pos.vs_league * 100).toFixed(0) + "% vs league (" + ord(m.pos.rank) + " most).";
+  return t + " A = easiest for overs, F = toughest.";
+}
+function accTip(a) {
+  const w = state.stat === "pts" ? "pts" : "reb";
+  if (!a) return "Not graded yet for this player.";
+  const bias = a.bias > 0 ? "projected " + a.bias + " " + w + " too high on average" : a.bias < 0 ? "projected " + (-a.bias) + " " + w + " too low on average" : "no lean high or low";
+  return "Projection missed by " + a.mae + " " + w + " on average over " + a.n + " graded games (" + bias + ")." + (a.grade ? "" : " Needs 8+ games for a grade.");
 }
 function renderTable() {
   if (!SLATE) return;
   const q = state.q.toLowerCase();
   let rows = SLATE.players
     .filter(p => !state.game || p.game_id === state.game)
+    .filter(p => p.min >= state.minMin || state.lines[p.id + ":" + state.stat] != null)
     .filter(p => !q || p.name.toLowerCase().includes(q) || p.team.toLowerCase() === q || p.opp.toLowerCase() === q)
     .map(rowData)
     .filter(r => !state.onlyLines || r.entered);
-  const key = state.sort;
+  const key = state.sort, anyEntered = rows.some(r => r.entered);
   rows.sort((a, b) => {
-    const va = key === "name" ? a.p.name : key === "pover" ? a.po : key === "punder" ? a.pu : a[key];
-    const vb = key === "name" ? b.p.name : key === "pover" ? b.po : key === "punder" ? b.pu : b[key];
+    // "Most likely to hit": players whose real line you've entered come first.
+    if (key === "pick" && anyEntered && a.entered !== b.entered) return a.entered ? -1 : 1;
+    const va = key === "name" ? a.p.name : a[key], vb = key === "name" ? b.p.name : b[key];
     if (va == null) return 1; if (vb == null) return -1;
     return (va > vb ? 1 : va < vb ? -1 : 0) * state.dir;
   });
+  $$("th[data-sort]").forEach(th => th.style.color = th.dataset.sort === key ? "var(--text)" : "");
   const tb = $("#tbody");
-  if (!rows.length) { tb.innerHTML = `<tr><td colspan="11" class="empty">No players match.</td></tr>`; return; }
+  const COLS = 13;
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="${COLS}" class="empty">No players match.</td></tr>`; return; }
+  const st = state.stat;
+  const hits = (vals, line) => vals.length ? vals.filter(v => v > line).length + "/" + vals.length : "–";
   tb.innerHTML = rows.map(r => {
-    const p = r.p, st = state.stat;
+    const p = r.p;
     const status = p.status ? `<span class="badge q">${esc(p.status)}</span>` : "";
     const b2b = p.b2b ? `<span class="badge b2b" title="Played yesterday">B2B</span>` : "";
     const edge = r.edge == null ? "–" : r.edge > 0
-      ? `<span class="pill good">${r.side === "over" ? "O" : "U"} +${(r.edge * 100).toFixed(1)}</span>`
+      ? `<span class="pill good">+${(r.edge * 100).toFixed(1)}</span>`
       : `<span class="edge-neg">${(r.edge * 100).toFixed(1)}</span>`;
     const inLeg = state.legs.some(l => l.id === p.id && l.stat === st);
+    const mg = r.m ? r.m.grade : null;
+    const ag = r.accObj && r.accObj.grade;
     return `<tr class="row" data-id="${p.id}">
-      <td><span class="pname">${esc(p.name)}</span> ${status} ${b2b}<br><span class="pmeta">${p.team} ${p.home ? "vs" : "@"} ${p.opp} · ${esc(p.pos)}</span></td>
+      <td><span class="pname">${esc(p.name)}</span> ${status} ${b2b}<br><span class="pmeta">${esc(p.team)} ${p.home ? "vs" : "@"} ${esc(p.opp)} · ${esc(p.pos)}</span></td>
       <td>${p.min.toFixed(1)}</td>
       <td><b>${r.mean.toFixed(1)}</b></td>
-      <td class="hint">${p[st].p10}–${p[st].p90}</td>
+      <td>${r.avg == null ? "–" : r.avg.toFixed(1)}</td>
       <td><input class="line" type="number" step="0.5" min="0" value="${r.line}" data-id="${p.id}" style="${r.entered ? "border-color:var(--accent)" : ""}"></td>
-      <td class="pct">${pct(r.po)}</td>
-      <td class="pct">${pct(r.pu)}</td>
-      <td>${pct(r.l10)}</td>
-      <td>${pct(r.szn)}</td>
+      <td class="pick"><span class="side">${r.side === "over" ? "OVER" : "UNDER"}</span>${pct(r.pick)}</td>
+      <td>${hits(r.l5v, r.line)}<span class="sub2">avg ${r.l5v.length ? avg(r.l5v).toFixed(1) : "–"}</span></td>
+      <td>${hits(r.l20v, r.line)}<span class="sub2">avg ${r.l20v.length ? avg(r.l20v).toFixed(1) : "–"}</span></td>
+      <td>${pct(r.szn)}<span class="sub2">${p.hist[st].length} g</span></td>
+      <td data-tip="${esc(matchupTip(p, r))}">${mg ? `<span class="grade ${gradeClass(mg, r.side)}">${mg}</span><span class="sub2">${ord(r.m.rank)}</span>` : "–"}</td>
+      <td data-tip="${esc(accTip(r.accObj))}">${ag ? `<span class="grade">${ag}</span><span class="sub2">±${r.accObj.mae}</span>` : r.accObj ? `<span class="hint">±${r.accObj.mae}</span>` : "–"}</td>
       <td>${edge}</td>
       <td>${inLeg ? `<span class="hint">added</span>` : `<button class="btn small" data-add="over" data-id="${p.id}">+O</button> <button class="btn small" data-add="under" data-id="${p.id}">+U</button>`}</td>
-    </tr>${state.open === p.id ? `<tr class="detail"><td colspan="11">${detailHTML(p, r)}</td></tr>` : ""}`;
+    </tr>${state.open === p.id ? `<tr class="detail"><td colspan="${COLS}">${detailHTML(p, r)}</td></tr>` : ""}`;
   }).join("");
 
   $$("input.line", tb).forEach(inp => {
@@ -388,6 +457,30 @@ function renderTable() {
   bindTips(tb);
 }
 
+// ---------------------------------------------------------------- defense table
+function renderDefense() {
+  const el = $("#defTbl");
+  if (!SLATE || !SLATE.defense || !Object.keys(SLATE.defense).length) { el.innerHTML = `<tbody><tr><td class="hint">No defense data yet.</td></tr></tbody>`; return; }
+  const st = state.stat, w = st === "pts" ? "points" : "rebounds";
+  $("#defTitle").textContent = "Defense vs position: " + w + " allowed";
+  const opp = {};
+  SLATE.games.forEach(g => { opp[g.home] = g.away; opp[g.away] = g.home; });
+  let teams = Object.keys(SLATE.defense);
+  if ($("#defTonight").checked && SLATE.games.length) teams = teams.filter(t => opp[t]);
+  teams.sort((a, b) => SLATE.defense[a][st].rank - SLATE.defense[b][st].rank);
+  const cls = g => g === "A" || g === "B" ? "fav" : g === "D" || g === "F" ? "unf" : "";
+  const cell = (o, tip) => `<td data-tip="${esc(tip)}">${o.per_game} <span class="grade ${cls(o.grade)}">${o.grade}</span></td>`;
+  el.innerHTML = `<thead><tr><th>Defense</th><th>Tonight vs</th><th>All ${w}/g</th><th>To guards</th><th>To forwards</th><th>To centers</th></tr></thead><tbody>${
+    teams.map(t => {
+      const d = SLATE.defense[t][st];
+      const posCell = g => cell(d[g], t + " gives up " + d[g].per_game + " " + w + "/game to " + POS_NAME[g] + ", " + (d[g].vs_league >= 0 ? "+" : "") + (d[g].vs_league * 100).toFixed(0) + "% vs league per minute (" + ord(d[g].rank) + " most of 30)");
+      return `<tr><td><b>${esc(t)}</b></td><td>${opp[t] ? esc(opp[t]) : "–"}</td>
+        ${cell(d, t + " gives up " + d.per_game + " " + w + "/game (" + ord(d.rank) + " most of 30)")}
+        ${posCell("G")}${posCell("F")}${posCell("C")}</tr>`;
+    }).join("")}</tbody>`;
+  bindTips(el);
+}
+
 // ---------------------------------------------------------------- detail charts
 function detailHTML(p, r) {
   const st = state.stat, label = st === "pts" ? "points" : "rebounds";
@@ -395,12 +488,14 @@ function detailHTML(p, r) {
   if (p.implied_team_pts) notes.push(`Vegas has ${p.team} scoring about ${p.implied_team_pts}.`);
   if (p.b2b) notes.push("Second night of a back-to-back (minutes trimmed slightly).");
   p.notes.filter(n => n.includes(st + " rate")).forEach(n => notes.push(esc(n) + "."));
+  notes.push(esc(matchupTip(p, r)));
+  notes.push(esc(accTip(r.accObj)));
   return `<div class="detail-grid">
     <div><h2 style="font-size:13px">Simulated ${label} — ${pct(r.po)} over ${r.line}</h2>${distSVG(p[st].pmf, r.line)}</div>
     <div><h2 style="font-size:13px">Last ${Math.min(15, p.hist[st].length)} games vs ${r.line}</h2>${histSVG(p, st, r.line)}</div>
   </div>
   <div class="notes">${notes.length ? notes.join(" ") : "No special adjustments tonight."}
-  Median ${p[st].median}, SD ${p[st].sd}.</div>`;
+  <br>Over ${r.line}: ${pct(r.po)} · Under: ${pct(r.pu)} · Median ${p[st].median} · 80% of simulated games land between ${p[st].p10} and ${p[st].p90}.</div>`;
 }
 function distSVG(pmf, line) {
   const W = 420, H = 150, L = 30, B = 22, T = 8;
@@ -446,6 +541,7 @@ function histSVG(p, st, line) {
 function saveLegs() { store.set("legs:" + SLATE.date, state.legs); }
 async function getSims(gid) {
   if (SIMS[gid]) return SIMS[gid];
+  if (window.EMBEDDED) return (SIMS[gid] = window.EMBEDDED.sims[gid]);
   const r = await fetch(`data/sims/${gid}.json`, { cache: "no-store" });
   SIMS[gid] = await r.json();
   return SIMS[gid];
@@ -521,6 +617,8 @@ function renderCalib() {
       <div class="tile"><div class="v">${st ? pct(st.actual) : "–"}</div><div class="l">hit rate of 60%+ calls (model said ${st ? pct(st.pred) : "–"})</div></div>
       <div class="tile"><div class="v">${(100 * (1 - main.brier / main.brier_baseline)).toFixed(0)}%</div><div class="l">better than guessing the average</div></div>
     </div>
+    ${main.by_stat ? `<div class="kv"><span>Projection misses by (avg)</span><b>${main.by_stat.pts ? main.by_stat.pts.mae + " pts" : "–"} · ${main.by_stat.reb ? main.by_stat.reb.mae + " reb" : "–"}</b></div>
+    <div class="kv" style="margin-bottom:8px"><span>Lean (+ = projects too high)</span><span>${main.by_stat.pts ? (main.by_stat.pts.bias > 0 ? "+" : "") + main.by_stat.pts.bias + " pts" : "–"} · ${main.by_stat.reb ? (main.by_stat.reb.bias > 0 ? "+" : "") + main.by_stat.reb.bias + " reb" : "–"}</span></div>` : ""}
     ${calSVG(live, bt)}
     <div class="hint" style="margin-top:6px">Dots on the dashed line mean "when the model says 70%, it hits about 70%." ${bt ? `Backtest: ${bt.dates} dates (${bt.first} to ${bt.last}).` : ""} ${live ? `Live: ${live.dates} nights.` : "Live grading starts after the first night."}</div>`;
   bindTips(el);
@@ -565,17 +663,19 @@ function bindTips(root) {
 function renderAll() {
   const be = breakEven();
   $("#be").textContent = be == null ? "never profitable" : pct(be, 1);
-  renderTable(); renderLegs();
+  renderTable(); renderLegs(); renderDefense();
 }
 $$("#statSeg button").forEach(b => b.onclick = () => {
   $$("#statSeg button").forEach(x => x.classList.toggle("on", x === b));
-  state.stat = b.dataset.stat; state.open = null; renderTable();
+  state.stat = b.dataset.stat; state.open = null; renderTable(); renderDefense();
 });
+$("#defTonight").onchange = renderDefense;
+$("#minFilter").onchange = e => { state.minMin = +e.target.value; renderTable(); };
 $("#search").oninput = e => { state.q = e.target.value.trim(); renderTable(); };
 $("#onlyLines").onchange = e => { state.onlyLines = e.target.checked; renderTable(); };
 $$("th[data-sort]").forEach(th => th.onclick = () => {
   const k = th.dataset.sort;
-  if (state.sort === k) state.dir *= -1; else { state.sort = k; state.dir = k === "name" ? 1 : -1; }
+  if (state.sort === k) state.dir *= -1; else { state.sort = k; state.dir = (k === "name" || k === "matchup" || k === "acc") ? 1 : -1; }
   renderTable();
 });
 // ---------------------------------------------------------------- import lines from pasted text (PickFinder etc.)
@@ -619,10 +719,14 @@ function parsePaste(text) {
       const stat = sm[0].startsWith("p") ? "pts" : "reb";
       const after = seg.slice(sm.index + sm[0].length).split("\n").slice(0, 3).join(" ").slice(0, 40);
       const before = seg.slice(Math.max(0, sm.index - 14), sm.index).split("\n").pop();
-      const NUM = /(?<![\d.\-+\/])(\d{1,2}(?:\.\d)?)(?![\d%\/])(?!\s*%)(?!\s*x\b)/g;
-      const num = s => { const r = [...s.matchAll(NUM)]; return r.length ? parseFloat(r[0][1]) : null; };
+      const nums = t => {   // numbers that look like a line (not odds, %, 9/10, 1.85x)
+        const re = /(\d{1,2}(?:\.\d)?)(?![\d%\/])(?!\s*%)(?!\s*x\b)/g, out = [];
+        let r; while ((r = re.exec(t))) { if (!/[\d.\-+\/]/.test(t[r.index - 1] || " ")) out.push(parseFloat(r[1])); }
+        return out;
+      };
+      const num = t => { const a = nums(t); return a.length ? a[0] : null; };
       let line = num(after);
-      if (line == null) { const all = [...before.matchAll(NUM)]; if (all.length) line = parseFloat(all[all.length - 1][1]); }
+      if (line == null) { const all = nums(before); if (all.length) line = all[all.length - 1]; }
       const key = p.id + ":" + stat;
       if (line != null && line > 0 && line <= 70 && !seen.has(key)) { seen.add(key); found.push({ p, stat, line }); }
       break;
