@@ -3062,7 +3062,7 @@ game_id,date,start_utc,season,season_type,completed,state,home,away,home_name,aw
 401910142,2026-12-18,2026-12-19T01:00Z,2027,2,True,post,MIN,LAL,Minnesota Timberwolves,Los Angeles Lakers,116.0,131.0,,
 401910143,2026-12-18,2026-12-19T01:00Z,2027,2,True,post,NO,SAC,New Orleans Pelicans,Sacramento Kings,112.0,123.0,,
 401910144,2026-12-18,2026-12-19T01:00Z,2027,2,True,post,SA,CHI,San Antonio Spurs,Chicago Bulls,107.0,111.0,,
-401910145,2026-12-19,2026-12-19T23:00Z,2027,2,False,pre,CHA,POR,Charlotte Hornets,Portland Trail Blazers,0.0,0.0,-3.5,213.5
-401910146,2026-12-19,2026-12-20T00:00Z,2027,2,False,pre,ATL,ORL,Atlanta Hawks,Orlando Magic,0.0,0.0,4.5,216.5
-401910147,2026-12-19,2026-12-20T01:00Z,2027,2,False,pre,DAL,CHI,Dallas Mavericks,Chicago Bulls,0.0,0.0,6.5,226.5
-401910148,2026-12-19,2026-12-20T02:00Z,2027,2,False,pre,DEN,LAL,Denver Nuggets,Los Angeles Lakers,0.0,0.0,5.5,232.5
+401910145,2026-12-19,2026-12-19T23:00Z,2027,2,False,in,CHA,POR,Charlotte Hornets,Portland Trail Blazers,76.0,68.0,-3.5,213.5
+401910146,2026-12-19,2026-12-20T00:00Z,2027,2,False,in,ATL,ORL,Atlanta Hawks,Orlando Magic,18.0,22.0,3.5,218.5
+401910147,2026-12-19,2026-12-20T01:00Z,2027,2,False,pre,DAL,CHI,Dallas Mavericks,Chicago Bulls,0.0,0.0,5.5,227.5
+401910148,2026-12-19,2026-12-20T02:00Z,2027,2,False,pre,DEN,LAL,Denver Nuggets,Los Angeles Lakers,0.0,0.0,7.5,232.5
