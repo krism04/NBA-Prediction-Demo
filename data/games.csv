@@ -3089,18 +3089,18 @@ game_id,date,start_utc,season,season_type,completed,state,home,away,home_name,aw
 401910169,2026-12-22,2026-12-23T00:00Z,2027,2,True,post,WSH,TOR,Washington Wizards,Toronto Raptors,109.0,102.0,,
 401910170,2026-12-22,2026-12-23T01:00Z,2027,2,True,post,OKC,DET,Oklahoma City Thunder,Detroit Pistons,117.0,127.0,,
 401910171,2026-12-22,2026-12-23T03:30Z,2027,2,True,post,GS,DAL,Golden State Warriors,Dallas Mavericks,118.0,128.0,,
-401910172,2026-12-23,2026-12-24T00:00Z,2027,2,False,pre,ATL,DET,Atlanta Hawks,Detroit Pistons,0.0,0.0,1.5,219.5
-401910173,2026-12-23,2026-12-24T00:00Z,2027,2,False,pre,ORL,CHA,Orlando Magic,Charlotte Hornets,0.0,0.0,3.5,208.5
-401910174,2026-12-23,2026-12-24T00:00Z,2027,2,False,pre,WSH,CLE,Washington Wizards,Cleveland Cavaliers,0.0,0.0,-7.5,227.5
-401910175,2026-12-23,2026-12-24T00:30Z,2027,2,False,pre,BOS,POR,Boston Celtics,Portland Trail Blazers,0.0,0.0,9.5,216.5
-401910176,2026-12-23,2026-12-24T00:30Z,2027,2,False,pre,BKN,SA,Brooklyn Nets,San Antonio Spurs,0.0,0.0,-11.5,216.5
-401910177,2026-12-23,2026-12-24T00:30Z,2027,2,False,pre,MIA,CHI,Miami Heat,Chicago Bulls,0.0,0.0,8.5,237.5
-401910178,2026-12-23,2026-12-24T00:30Z,2027,2,False,pre,NY,UTAH,New York Knicks,Utah Jazz,0.0,0.0,8.5,223.5
-401910179,2026-12-23,2026-12-24T00:30Z,2027,2,False,pre,PHI,HOU,Philadelphia 76ers,Houston Rockets,0.0,0.0,-6.5,223.5
-401910180,2026-12-23,2026-12-24T01:00Z,2027,2,False,pre,MEM,TOR,Memphis Grizzlies,Toronto Raptors,0.0,0.0,7.5,217.5
-401910181,2026-12-23,2026-12-24T01:00Z,2027,2,False,pre,MIL,MIN,Milwaukee Bucks,Minnesota Timberwolves,0.0,0.0,-10.5,228.5
-401910182,2026-12-23,2026-12-24T01:00Z,2027,2,False,pre,NO,OKC,New Orleans Pelicans,Oklahoma City Thunder,0.0,0.0,1.5,227.5
-401910183,2026-12-23,2026-12-24T02:00Z,2027,2,False,pre,PHX,IND,Phoenix Suns,Indiana Pacers,0.0,0.0,3.5,225.5
-401910184,2026-12-23,2026-12-24T03:00Z,2027,2,False,pre,LAL,DEN,Los Angeles Lakers,Denver Nuggets,0.0,0.0,4.5,233.5
-401910185,2026-12-23,2026-12-24T03:00Z,2027,2,False,pre,SAC,DAL,Sacramento Kings,Dallas Mavericks,0.0,0.0,-5.5,226.5
-401910186,2026-12-23,2026-12-24T03:30Z,2027,2,False,pre,LAC,GS,LA Clippers,Golden State Warriors,0.0,0.0,-4.5,225.5
+401910172,2026-12-23,2026-12-24T00:00Z,2027,2,False,in,ATL,DET,Atlanta Hawks,Detroit Pistons,127.0,100.0,2.5,219.5
+401910173,2026-12-23,2026-12-24T00:00Z,2027,2,False,in,ORL,CHA,Orlando Magic,Charlotte Hornets,103.0,109.0,3.5,207.5
+401910174,2026-12-23,2026-12-24T00:00Z,2027,2,False,in,WSH,CLE,Washington Wizards,Cleveland Cavaliers,109.0,117.0,-10.5,226.5
+401910175,2026-12-23,2026-12-24T00:30Z,2027,2,False,in,BOS,POR,Boston Celtics,Portland Trail Blazers,66.0,66.0,10.5,216.5
+401910176,2026-12-23,2026-12-24T00:30Z,2027,2,False,in,BKN,SA,Brooklyn Nets,San Antonio Spurs,58.0,60.0,-11.5,216.5
+401910177,2026-12-23,2026-12-24T00:30Z,2027,2,False,in,MIA,CHI,Miami Heat,Chicago Bulls,83.0,97.0,8.5,236.5
+401910178,2026-12-23,2026-12-24T00:30Z,2027,2,False,in,NY,UTAH,New York Knicks,Utah Jazz,87.0,101.0,8.5,226.5
+401910179,2026-12-23,2026-12-24T00:30Z,2027,2,False,in,PHI,HOU,Philadelphia 76ers,Houston Rockets,57.0,78.0,-6.5,224.5
+401910180,2026-12-23,2026-12-24T01:00Z,2027,2,False,in,MEM,TOR,Memphis Grizzlies,Toronto Raptors,75.0,52.0,5.5,218.5
+401910181,2026-12-23,2026-12-24T01:00Z,2027,2,False,in,MIL,MIN,Milwaukee Bucks,Minnesota Timberwolves,47.0,51.0,-11.5,227.5
+401910182,2026-12-23,2026-12-24T01:00Z,2027,2,False,in,NO,OKC,New Orleans Pelicans,Oklahoma City Thunder,53.0,60.0,-2.5,226.5
+401910183,2026-12-23,2026-12-24T02:00Z,2027,2,False,in,PHX,IND,Phoenix Suns,Indiana Pacers,11.0,6.0,2.5,223.5
+401910184,2026-12-23,2026-12-24T03:00Z,2027,2,False,pre,LAL,DEN,Los Angeles Lakers,Denver Nuggets,0.0,0.0,3.5,232.5
+401910185,2026-12-23,2026-12-24T03:00Z,2027,2,False,pre,SAC,DAL,Sacramento Kings,Dallas Mavericks,0.0,0.0,-7.5,227.5
+401910186,2026-12-23,2026-12-24T03:30Z,2027,2,False,pre,LAC,GS,LA Clippers,Golden State Warriors,0.0,0.0,-4.5,229.5
