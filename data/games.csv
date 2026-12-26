@@ -3104,3 +3104,8 @@ game_id,date,start_utc,season,season_type,completed,state,home,away,home_name,aw
 401910184,2026-12-23,2026-12-24T03:00Z,2027,2,False,pre,LAL,DEN,Los Angeles Lakers,Denver Nuggets,0.0,0.0,3.5,232.5
 401910185,2026-12-23,2026-12-24T03:00Z,2027,2,False,pre,SAC,DAL,Sacramento Kings,Dallas Mavericks,0.0,0.0,-7.5,227.5
 401910186,2026-12-23,2026-12-24T03:30Z,2027,2,False,pre,LAC,GS,LA Clippers,Golden State Warriors,0.0,0.0,-4.5,229.5
+401909097,2026-12-25,2026-12-25T17:00Z,2027,2,True,post,NY,SA,New York Knicks,San Antonio Spurs,91.0,93.0,,
+401909098,2026-12-25,2026-12-25T19:30Z,2027,2,True,post,BOS,MIA,Boston Celtics,Miami Heat,131.0,85.0,,
+401909099,2026-12-25,2026-12-25T22:00Z,2027,2,True,post,LAL,PHI,Los Angeles Lakers,Philadelphia 76ers,104.0,126.0,,
+401909100,2026-12-25,2026-12-26T01:00Z,2027,2,False,in,MIN,OKC,Minnesota Timberwolves,Oklahoma City Thunder,56.0,48.0,3.5,223.5
+401909101,2026-12-25,2026-12-26T03:30Z,2027,2,False,pre,GS,DEN,Golden State Warriors,Denver Nuggets,0.0,0.0,-3.5,237.5
