@@ -3138,3 +3138,9 @@ game_id,date,start_utc,season,season_type,completed,state,home,away,home_name,aw
 401910217,2026-12-29,2026-12-30T03:00Z,2027,2,False,pre,POR,BKN,Portland Trail Blazers,Brooklyn Nets,0.0,0.0,9.5,223.5
 401910218,2026-12-29,2026-12-30T03:00Z,2027,2,False,pre,SAC,PHI,Sacramento Kings,Philadelphia 76ers,0.0,0.0,-8.5,227.5
 401910219,2026-12-29,2026-12-30T03:30Z,2027,2,False,pre,LAL,HOU,Los Angeles Lakers,Houston Rockets,0.0,0.0,-2.5,224.5
+401910220,2026-12-30,2026-12-31T00:00Z,2027,2,False,in,DET,NO,Detroit Pistons,New Orleans Pelicans,100.0,80.0,10.5,217.5
+401910221,2026-12-30,2026-12-31T00:30Z,2027,2,False,in,TOR,WSH,Toronto Raptors,Washington Wizards,79.0,68.0,7.5,218.5
+401910222,2026-12-30,2026-12-31T01:00Z,2027,2,False,in,CHI,BOS,Chicago Bulls,Boston Celtics,51.0,57.0,-12.5,225.5
+401910223,2026-12-30,2026-12-31T02:00Z,2027,2,False,in,PHX,PHI,Phoenix Suns,Philadelphia 76ers,14.0,8.0,3.5,221.5
+401910224,2026-12-30,2026-12-31T02:00Z,2027,2,False,in,UTAH,NY,Utah Jazz,New York Knicks,7.0,15.0,-5.5,224.5
+401910225,2026-12-30,2026-12-31T03:00Z,2027,2,False,pre,GS,HOU,Golden State Warriors,Houston Rockets,0.0,0.0,-4.5,219.5
